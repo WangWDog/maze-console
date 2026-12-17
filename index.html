@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maze Lab · ROS 2 导航控制台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#142d42;font:14px/1.48 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.line,.tabs,.bar,nav,.legend{display:flex;align-items:center;gap:10px}header,.row,.bar{justify-content:space-between}
+header{background:#10283b;color:white;padding:14px max(22px,calc(50% - 720px));height:70px}header strong{font-size:21px;letter-spacing:.5px}
+header svg{width:35px;height:35px}header .caption{color:#b6cbda;padding-left:15px;border-left:1px solid #436072;margin-left:6px}header small{color:#bbd0de}
+#connection{color:#8bf3d5;font-size:13px}#connection:before{content:'';display:inline-block;width:8px;height:8px;background:currentColor;border-radius:100%;margin-right:7px}
+main{max-width:1480px;margin:auto;padding:18px 22px}.bar{margin-bottom:14px}h1,h2,h3,p{margin:0}h1{font-size:22px}h2{font-size:16px}h3{font-size:14px}
+small,.muted,footer{font-size:12px;color:#597185}button,select,input{font:inherit;color:inherit}button,select{background:white;border:1px solid #d5dfe6;border-radius:7px;padding:7px 11px;cursor:pointer}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:#008477;color:#007067}button:disabled,select:disabled,input:disabled{cursor:default;opacity:.5}
+button.primary{background:#00796e;color:white;border-color:#00796e;padding:11px;font-weight:600;font-size:15px}
+button.primary:hover:not(:disabled){background:#05675f;color:white}button.danger{color:#ad3a32;border-color:#edcac6}
+button.flat{border:none;color:#007469;padding:4px 6px;font-size:13px}button.flat:hover:not(:disabled){background:#edf8f6}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:16px;align-items:start}
+section,aside{background:white;border-radius:13px;border:1px solid #d8e2e9;box-shadow:0 2px 3px #16476e04;overflow:hidden}
+.head{padding:13px 17px}.legend{gap:15px;font-size:12px;color:#526c80}.legend i{display:inline-block;width:14px;height:3px;background:var(--ink);vertical-align:middle;margin-right:4px}
+.surface{position:relative;background:#e8eff4;overflow:hidden}canvas{display:block;width:100%;height:clamp(465px,calc(100vh - 337px),800px);cursor:crosshair;touch-action:none}
+.zooms{position:absolute;top:15px;right:15px;display:grid;gap:4px}.zooms button{font-size:18px;min-width:38px;padding:5px;box-shadow:0 2px 5px #0b40530f}
+#xy{position:absolute;bottom:13px;left:14px;background:#ffffffed;border-radius:5px;padding:5px 10px;font:12px Consolas,monospace;color:#28455a;pointer-events:none}
+.pill{color:#066b63;background:#ddf3ed;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600}
+.tele{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0}.tele div{padding:0 18px;border-right:1px solid #e0e7ed}.tele div:last-child{border:none}
+.tele b{display:block;font-size:19px;letter-spacing:-.5px;margin-top:3px}.tele span{color:#587185;font-size:12px}
+.block{padding:15px 18px;border-bottom:1px solid #e4ebf0}.tabs{padding:4px;gap:4px;background:#eff4f7;border-radius:9px;margin-bottom:14px}.tabs button{flex:1;border:none;background:transparent;color:#51697d}
+.tabs .on{background:white;box-shadow:0 1px 5px #25475c1a;font-weight:600;color:#00695f}.wide{width:100%}label{font-size:13px;color:#40596e}
+label select{display:block;margin-top:6px;width:100%;color:#162e41;font-weight:550}.alg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hint{font-size:12px;color:#61798b;margin-top:7px}.presets{margin:10px 0 8px;display:flex;gap:6px}.presets button{font-size:12px;padding:5px 9px}
+.wp{display:grid;grid-template-columns:22px 1fr 1fr 1fr 32px 22px 22px 22px;align-items:center;gap:3px;padding:4px 2px;border-radius:5px}
+.wp input[type=checkbox]{accent-color:#ad5313;width:16px;height:16px;margin:auto}
+#dockMode{margin-top:5px}
+.wp.active{background:#e4f5f2}.wp b{background:#126c78;color:white;border-radius:50%;font-size:12px;width:21px;height:21px;line-height:21px;text-align:center}
+.wp button{border:none;background:transparent;padding:2px 3px;color:#5a7487}.wp input{width:100%;min-width:0;border:1px solid transparent;padding:4px 2px;text-align:center;background:#f1f5f8;font-size:13px;border-radius:4px}
+.wp input:focus{outline:1px solid teal}.wp input::-webkit-inner-spin-button{appearance:none}.wp input:disabled{opacity:.84}.cols{font-size:11px;color:#61798b;text-align:center}
+#list{overflow:auto;max-height:clamp(154px,calc(100vh - 685px),350px)}.home{margin-top:9px;display:flex;align-items:center;gap:6px}
+input[type=checkbox]{accent-color:#00796e;width:16px;height:16px}.actions{padding:15px 18px}.actions .line button{flex:1}
+#msg{font-size:12px;color:#3e6377;margin-bottom:10px;overflow-wrap:anywhere}#msg.err{color:#b12e26}
+#download{display:inline-block;margin-top:9px;color:#007368;text-decoration:none;font-size:13px}
+.instructions{padding:14px;background:#f2f7f9;border-radius:8px;margin:12px 0;color:#405c70;line-height:1.9}
+progress{accent-color:#00796e;width:100%;height:8px}footer{padding:11px 2px}#history{max-width:255px}#phase{max-width:300px}body [hidden]{display:none!important}
+@media(max-width:1050px){.grid{grid-template-columns:minmax(0,1fr) 340px}.tele div{padding:0 9px}.tele b{font-size:16px}.legend{gap:5px}.head{flex-wrap:wrap}.caption{display:none}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}main{padding:10px}canvas{height:84vw;max-height:600px}.bar{flex-wrap:wrap}#history{max-width:190px}header small{display:none}#list{max-height:320px}.tele b{font-size:14px}.tele div{padding:0 6px}}
+</style>
+<header><div class="line"><svg viewBox="0 0 40 40" fill="none" stroke="#72e2c5" stroke-width="3"><path d="M5 36V5H35V35H16V15H25V26M5 25H16"/><circle cx="25" cy="26" r="3" fill="white" stroke="white"/></svg><strong>Maze Lab</strong><span class="caption">ROS 2 导航控制台</span></div>
+<div class="line"><small>TurtleBot 4　/　Gazebo　·　Jazzy　</small><span id="connection">正在连接</span></div></header>
+<main><div class="bar"><div class="line"><h1>迷宫巡检</h1><span id="phase" class="pill">就绪</span></div>
+<nav><select id="history" aria-label="任务历史"><option value="">任务历史</option></select><button id="fresh">新建任务</button></nav></div>
+<div class="grid"><section><div class="row head"><h2 id="mapTitle">占用栅格地图</h2><div class="legend"><span><i style="--ink:#7550af"></i>规划路径</span><span><i style="--ink:#00796e"></i>实际轨迹</span><span><i style="--ink:#e57a22"></i>AMCL</span></div></div>
+<div class="surface"><canvas id="map"></canvas><div class="zooms"><button id="plus" title="放大">＋</button><button id="minus" title="缩小">−</button><button id="fit" title="显示全图">⌖</button></div><span id="xy">坐标系 map　·　单位 m</span></div>
+<div class="tele"><div><span>仿真用时</span><b id="elapsed">00:00</b></div><div><span>累计里程</span><b id="dist">0.00 m</b></div><div><span>速度指令</span><b id="velocity">—</b></div><div><span>定位误差</span><b id="error">—</b></div></div>
+</section><aside><div class="block">
+<div class="tabs"><button id="nav" class="on">巡检导航</button><button id="slam">SLAM 建图</button></div>
+<div id="navSettings"><label>导航地图<select id="source"></select></label>
+<div class="alg"><label>全局规划<select id="planner"><option value="navfn">NavFn</option><option value="astar">A* · 自定义</option></select></label>
+<label>路径跟踪<select id="controller"><option>RPP</option><option>DWB</option></select></label></div>
+<label style="display:block;margin-top:10px">到站控制<select id="dockMode"><option value="normal">普通巡检</option><option value="all">全部非充电停靠</option><option value="custom">逐站选择停靠</option></select></label>
+<div class="hint" id="dockHint" hidden>橙色菱形为预停点，沿目标朝向前进 0.70 m 停靠。返航保持普通模式。</div></div>
+<div id="slamSettings" hidden><h2>自动巡测建图</h2><div class="instructions">启动独立的 Maze 仿真，沿预设巡测路线行驶，用 SLAM Toolbox 实时构建地图。<br><br>可提前保存当前地图，或等巡测结束后自动保存。每次生成独立的 PGM 与 YAML 文件，不覆盖已有地图。</div><small>建图车辆使用仿真真值跟随路点。导航使用 AMCL 定位。</small></div>
+</div>
+<div class="block" id="points"><div class="row"><h2>任务点 <span id="count" class="muted"></span></h2><button class="flat" id="clear">清空</button></div>
+<p class="hint">点击地图添加，拖动编号调整位置。朝向 0° 指向右侧。</p>
+<div class="presets"><button id="six">六站巡检</button><button id="short">短程测试</button><button id="undo">撤销选点</button></div>
+<div class="wp cols"><span></span><span>X (m)</span><span>Y (m)</span><span>朝向 °</span><span>停靠</span></div>
+<div id="list"></div>
+<label class="home"><input type="checkbox" id="home" checked>完成后返回中心 (0, 0)</label>
+<div id="evidence" class="hint" hidden></div>
+<div id="accuracy" style="font-size:13px;font-weight:600;color:#08695e;margin-top:6px" hidden></div>
+</div>
+<div class="actions"><div id="msg" role="status">正在加载地图…</div>
+<progress id="progress" max="1" value="0" hidden></progress>
+<button class="primary wide" id="start" disabled>▶　启动巡检</button>
+<div class="line"><button class="primary" id="save" hidden>保存并结束</button><button id="stop" class="danger" hidden>停止任务</button></div>
+<a id="download" hidden>下载任务数据 ↓</a></div>
+</aside></div><footer class="row"><span id="foot">仅连接本机 WSL 仿真</span><span>ROS_DOMAIN_ID 92　·　Maze</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('map'),ctx=cv.getContext('2d')
+let mode='navigation',points=[],preset=[],job=null,chosen=new URLSearchParams(location.search).get('job')||'',busy=false,online=false,loading=false
+let img=null,stamp='',target='',zoom=1,pan=[0,0],drag=null,scale=1,ox=0,oy=0,queue=[],warning='',pending=false
+const X=x=>ox+x*scale,Y=y=>oy-y*scale,round=n=>Math.round(n*100)/100
+const timeStr=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')
+const pretty=id=>id.slice(4,6)+'/'+id.slice(6,8)+' '+id.slice(9,11)+':'+id.slice(11,13)+':'+id.slice(13,15)
+const running=()=>job&&['running','stopping'].includes(job.status)
+async function api(path,body){
+ const options=body?{method:'POST',headers:{'Content-Type':'application/json','X-Maze':'control'},body:JSON.stringify(body)}:{}
+ const r=await fetch(path,{...options,signal:AbortSignal.timeout(10000)})
+ const x=await r.json();if(!r.ok)throw Error(x.error||'操作失败');return x
+}
+function showError(e){warning=e.message||String(e);refresh()}
+function setMode(m){
+ mode=m;warning=''
+ $('nav').className=m==='navigation'?'on':'';$('slam').className=m==='mapping'?'on':''
+ $('navSettings').hidden=$('points').hidden=m==='mapping';$('slamSettings').hidden=m!=='mapping'
+ $('start').textContent=m==='mapping'?'▶　开始自动建图':'▶　启动巡检'
+ $('mapTitle').textContent=m==='mapping'?(job?'SLAM 建图':'巡测场景预览'):'占用栅格地图'
+ refresh();draw()
+}
+function refresh(){
+ let locked=!!job||busy,nav=mode==='navigation',live=!!running()
+ for(const id of ['nav','slam','source','controller','planner','dockMode','six','short','clear','undo','home'])$(id).disabled=locked
+ $('dockHint').hidden=$('dockMode').value==='normal'
+ $('history').disabled=$('fresh').disabled=live||busy
+ $('start').hidden=!!job;$('start').disabled=busy||!online||(nav&&(!points.length||loading||!img))
+ $('stop').hidden=!live;$('stop').disabled=busy||job?.stage==='closing'||job?.status==='stopping'||!online
+ $('save').hidden=nav||!live;$('save').disabled=busy||!job?.grid||job.stage!=='mapping'||job.status!=='running'||!online
+ $('download').hidden=!job||live
+ if(job&&!live){$('download').href='/download?id='+job.id;$('download').download=job.id+'.zip'}
+ let phase='就绪',msg=nav?'确认任务点和算法后，启动独立的 Gazebo 仿真。':'本次建图会创建新地图。底图仅供预览。'
+ const stages={starting:'启动仿真',mapping:'巡测建图',localization:'AMCL 定位',saving:'正在保存',closing:'结束仿真'}
+ const labels={done:'已完成',stopped:'已停止',failed:'执行失败',interrupted:'运行中断',stopping:'正在停止'}
+ if(job){
+   const c=job.config,tag=job.phase||'',num=job.done.length
+   phase=labels[job.status]||stages[job.stage]||'准备中'
+   if(live&&job.stage==='localization'&&job.status==='running'){
+     if(tag.startsWith('stop_'))phase='停车采集'
+     if(tag.startsWith('dock_'))phase='非充电停靠 · '+tag.slice(5)
+     if(tag.startsWith('retry_'))phase='重新规划'
+     if(/^(HOME|P\d+)_/.test(tag))phase=tag.startsWith('HOME')?'返回中心':'前往 '+tag.split('_')[0]
+   }
+   const count=nav?c.goals.length:62,finished=nav?num:Math.max(0,Number(tag||1)-1)
+   $('progress').value=finished/count
+   msg=nav?(c.planner==='astar'?'A*':'NavFn')+' + '+c.controller+'　已采集 '+num+' / '+count+' 个目标'+(c.goals.at(-1)[0]==='HOME'?'（含返航）':''):(job.status==='done'?'地图已保存，新建任务后可在地图列表选用。':'巡测路点 '+(tag||'—')+' / 62　·　可提前保存当前地图')
+   if(job.id.startsWith('sample-'))phase='历史实测'
+   if(!live&&warning==='正在保存当前地图，请稍候。')warning=''
+   if(job.status==='failed')msg=job.error||'请下载日志检查本次运行。'
+   if(job.status==='stopped')msg='本次任务已停止。可下载已记录的数据。'
+   if(job.stage==='starting'&&live)msg='正在加载 Maze、机器人和传感器，通常需 15–30 秒。'
+   ;[...$('list').children].forEach((el,i)=>{
+     el.classList.toggle('active',i===num&&live)
+     if(i<num){const s=job.done[i];el.firstChild.style.background='#008774';el.title='已采集 '+s.valid+' 个有效回波'+(s.cm!=null?' · 停车误差 '+s.cm.toFixed(2)+' cm / '+s.deg.toFixed(1)+'°':'')}
+   })
+ }
+ $('evidence').hidden=!job?.done.length
+ const samples=job?.done.filter(s=>s.cm!=null)||[]
+ $('accuracy').hidden=!samples.length
+ if(samples.length){
+   const avg=k=>samples.reduce((sum,s)=>sum+s[k],0)/samples.length
+   $('accuracy').textContent='巡检站平均停车误差　'+avg('cm').toFixed(2)+' cm　/　'+avg('deg').toFixed(1)+'°'
+ }
+ if(job?.done.length){
+  const z=job.done.at(-1)
+  $('evidence').textContent='最近采集  '+(z.key==='HOME'?'中心':z.key)+'　'+z.valid+' 个有效回波　最近 '+z.nearest.toFixed(2)+' m'
+ }
+ $('progress').hidden=!live;$('phase').textContent=online?phase:'未连接'
+ $('connection').textContent=online?'控制服务在线':'连接中断';$('connection').style.color=online?'#8bf3d5':'#ffb098'
+ $('msg').textContent=warning||(!online?'请运行 Start-Maze.cmd，等待本机服务就绪。':msg)
+ $('msg').className=warning||job?.status==='failed'?'err':''
+ $('elapsed').textContent=timeStr(job?.elapsed||0);$('dist').textContent=(job?.distance||0).toFixed(2)+' m'
+ $('velocity').textContent=live&&job?.v!=null?job.v.toFixed(2)+' m/s':'—'
+ $('error').textContent=job?.estimate?(100*Math.hypot(job.pose[0]-job.estimate[0],job.pose[1]-job.estimate[1])).toFixed(1)+' cm':'—'
+ $('foot').textContent=job?'任务 '+job.id+'　·　最近雷达回波 '+(job.scan?job.scan.toFixed(2)+' m':'—'):'仅连接本机 WSL 仿真　·　滚轮缩放，按住 Shift 拖动画布'
+}
+function docksAt(p){return $('dockMode').value==='all'||($('dockMode').value==='custom'&&!!p[3])}
+$('dockMode').onchange=()=>edit()
+function edit(){
+ $('count').textContent=points.length+' / 24';$('list').replaceChildren()
+ points.forEach((point,i)=>{
+  const row=document.createElement('div');row.className='wp'
+  const label=document.createElement('b');label.textContent=i+1;row.appendChild(label)
+  point.slice(0,3).forEach((v,k)=>{
+    const input=document.createElement('input');input.type='number';input.value=v;input.step=k===2?1:.05
+    input.title='P'+(i+1)+' '+['X','Y','朝向'][k];input.disabled=!!job
+    input.onchange=()=>{const val=input.valueAsNumber,lim=k===2?180:9.99
+      if(!Number.isFinite(val)||Math.abs(val)>lim){input.value=point[k];return showError(Error('输入范围 ±'+lim))}
+      remember();point[k]=round(val);input.value=point[k];warning='';refresh();draw()}
+    row.appendChild(input)
+  })
+  const flag=document.createElement('input');flag.type='checkbox';flag.checked=docksAt(point)
+  flag.disabled=!!job||$('dockMode').value!=='custom';flag.title='P'+(i+1)+' 非充电停靠'
+  flag.onchange=()=>{remember();point[3]=flag.checked;edit()};row.appendChild(flag)
+  for(const [symbol,dir,tip] of [['↑',-1,'上移'],['↓',1,'下移'],['×',0,'删除']]){
+    const b=document.createElement('button');b.textContent=symbol;b.title=tip;b.disabled=!!job||i+dir<0||i+dir>=points.length
+    b.onclick=()=>{remember();if(dir)[points[i],points[i+dir]]=[points[i+dir],points[i]];else points.splice(i,1);edit()}
+    row.appendChild(b)
+  }
+  $('list').appendChild(row)
+ })
+ warning='';refresh();draw()
+}
+function remember(){queue.push(structuredClone(points));if(queue.length>30)queue.shift()}
+function replace(p){remember();points=structuredClone(p);edit()}
+function resetView(){pan=[0,0];zoom=1;draw()}
+async function loadMap(key,url){
+ if(key===target)return
+ const newSource=target.split(':')[0]!==key.split(':')[0]
+ target=key;loading=true
+ if(newSource){img=null;resetView()}
+ try{
+   let payload=await api(url),im=new Image();im.src=payload.src;await im.decode()
+   if(key!==target)return
+   img={...payload,im};stamp=key;draw()
+ }catch(e){if(key===target){target='';showError(e)}}
+ finally{if(key===target||!target){loading=false;refresh()}}
+}
+function mapForJob(){
+ if(job?.config.mode==='mapping'){
+   if(job.status==='done')return loadMap(job.id,'/map?id='+job.id)
+   if(job.grid)return loadMap(job.id+':'+job.grid,'/live?id='+job.id)
+   target='waiting';img=null;loading=false;draw();return
+ }
+ const id=$('source').value||'original'
+ return loadMap(id,'/map?id='+id)
+}
+function draw(){
+ const W=cv.clientWidth,H=cv.clientHeight,D=window.devicePixelRatio||1
+ if(!W||!H)return
+ if(cv.width!==Math.round(W*D)||cv.height!==Math.round(H*D)){cv.width=W*D;cv.height=H*D}
+ ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H)
+ scale=Math.min(W-24,H-26)/20.1*zoom;ox=W/2+pan[0];oy=H/2+pan[1]
+ if(img){ctx.imageSmoothingEnabled=false;ctx.drawImage(img.im,X(img.origin[0]),Y(img.origin[1]+img.height*img.res),img.width*img.res*scale,img.height*img.res*scale)}
+ ctx.strokeStyle='#45688718';ctx.lineWidth=1;ctx.beginPath()
+ for(let i=-10;i<=10;i++){ctx.moveTo(X(i),0);ctx.lineTo(X(i),H);ctx.moveTo(0,Y(i));ctx.lineTo(W,Y(i))}
+ ctx.stroke()
+ if(!img){ctx.fillStyle='#4e677c';ctx.textAlign='center';ctx.font='14px sans-serif';ctx.fillText(target==='waiting'?'等待 SLAM 首帧地图…':'正在读取地图…',W/2,H/2);return}
+ function curve(path,color,dash,width){
+   if(!path?.length)return
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.lineJoin='round'
+   for(const [x,y] of path)ctx.lineTo(X(x),Y(y))
+   ctx.stroke();ctx.setLineDash([])
+ }
+ curve(job?.plan,'#7a4ec0',[6,4],3);curve(job?.track,'#008679',[],2.6)
+ const marker=(x,y,text,bg,angle)=>{
+   ctx.save();ctx.translate(X(x),Y(y))
+   ctx.fillStyle=bg;ctx.lineWidth=1.8;ctx.strokeStyle='white'
+   if(angle!==undefined){ctx.save();ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(9,-5);ctx.lineTo(9,5);ctx.closePath();ctx.fill();ctx.restore()}
+   ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.fill();ctx.stroke()
+   ctx.font='bold 11px Segoe UI';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,0,0);ctx.restore()
+ }
+ if(mode==='navigation')points.forEach((point,i)=>{
+   const [x,y,a]=point,r=a*Math.PI/180,dock=docksAt(point)
+   if(dock){
+     const u=x-.7*Math.cos(r),v=y-.7*Math.sin(r)
+     curve([[u,v],[x,y]],'#bc5615',[3,2],3)
+     ctx.save();ctx.translate(X(u),Y(v));ctx.rotate(Math.PI/4);ctx.fillStyle='white';ctx.fillRect(-4,-4,8,8);ctx.strokeRect(-4,-4,8,8);ctx.restore()
+   }
+   marker(x,y,i+1,i<job?.done.length?'#008774':dock||i===job?.done.length?'#bd5014':'#176382',r)
+ })
+ if(!job?.pose||Math.hypot(...job.pose.slice(0,2))>.6)marker(0,0,'H','#193547')
+ for(const [p,color] of [[job?.pose,'#008676'],[job?.estimate,'#f59629']])if(p){
+   ctx.save();ctx.translate(X(p[0]),Y(p[1]));ctx.rotate(-p[2]);ctx.fillStyle=color;ctx.strokeStyle='#102f41';ctx.lineWidth=1.5
+   ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-7);ctx.lineTo(-4,0);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+ }
+ ctx.fillStyle='#ffffffeb';ctx.fillRect(W-104,H-41,90,30);ctx.fillStyle='#274359';ctx.font='12px Segoe UI'
+ const unit=scale>66?.5:1;ctx.textAlign='center';ctx.fillText(unit+' m',W-59,H-24);ctx.fillRect(W-59-unit*scale/2,H-20,unit*scale,2)
+}
+function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+const world=([x,y])=>[round((x-ox)/scale),round((oy-y)/scale)]
+cv.onpointerdown=e=>{
+ const [x,y]=pos(e);cv.setPointerCapture(e.pointerId)
+ const i=points.findIndex(p=>Math.hypot(X(p[0])-x,Y(p[1])-y)<13)
+ drag={x,y,i,pan:[...pan],move:false,shift:e.shiftKey||e.button===1||job||mode==='mapping'||busy}
+}
+cv.onpointermove=e=>{
+ const [x,y]=pos(e),[a,b]=world([x,y]);$('xy').textContent='X '+a.toFixed(2)+'　Y '+b.toFixed(2)+' m'
+ if(!drag)return
+ let dx=x-drag.x,dy=y-drag.y
+ if(!drag.move&&Math.hypot(dx,dy)<4)return
+ if(!drag.shift&&drag.i>=0&&!job){
+   if(!drag.move)remember()
+   if(Math.abs(a)<10&&Math.abs(b)<10)points[drag.i].splice(0,2,a,b)
+ }else pan=[drag.pan[0]+dx,drag.pan[1]+dy]
+ drag.move=true;draw()
+}
+cv.onpointerup=e=>{
+ const d=drag;drag=null
+ if(!d||d.shift||job||busy||!img)return
+ if(d.move){if(d.i>=0)edit();return}
+ if(d.i>=0){$('list').children[d.i].querySelector('input').focus();return}
+ const [x,y]=world(pos(e));if(Math.abs(x)>=10||Math.abs(y)>=10)return
+ if(points.length>=24)return showError(Error('最多 24 个任务点'))
+ remember();points.push([x,y,0]);edit();$('list').scrollTop=$('list').scrollHeight
+}
+cv.onpointercancel=()=>{drag=null}
+function magnify(f,x=cv.clientWidth/2,y=cv.clientHeight/2){
+ const z=Math.max(1,Math.min(5,zoom*f))
+ pan=[x-cv.clientWidth/2-(x-ox)*z/zoom,y-cv.clientHeight/2-(y-oy)*z/zoom]
+ zoom=z;if(z===1)pan=[0,0];draw()
+}
+cv.onwheel=e=>{e.preventDefault();magnify(e.deltaY<0?1.2:1/1.2,...pos(e))}
+$('plus').onclick=()=>magnify(1.4);$('minus').onclick=()=>magnify(1/1.4);$('fit').onclick=resetView
+new ResizeObserver(draw).observe(cv)
+$('six').onclick=()=>{$('home').checked=true;replace(preset)}
+$('short').onclick=()=>{$('home').checked=true;replace([[1.4,0,0]])}
+$('clear').onclick=()=>replace([])
+$('undo').onclick=()=>{if(queue.length){points=queue.pop();edit()}}
+$('source').onchange=()=>{warning='';mapForJob();resetView()}
+$('slam').onclick=()=>{setMode('mapping');$('source').value='original';mapForJob()}
+$('nav').onclick=()=>{setMode('navigation');mapForJob()}
+function options(id,pairs){
+ const el=$(id),hash=JSON.stringify(pairs)
+ if(el.dataset.key===hash)return
+ const value=el.value;el.replaceChildren()
+ pairs.forEach(([k,v])=>el.add(new Option(v,k)))
+ if(pairs.some(r=>r[0]===value))el.value=value
+ el.dataset.key=hash
+}
+function showJob(j){
+ const changed=j?.id!==job?.id;job=j
+ if(changed&&j){
+   chosen=j.id;$('history').value=chosen;queue=[]
+   const c=j.config
+   if(c.mode==='navigation'){
+     $('planner').value=c.planner;$('controller').value=c.controller;$('source').value=c.map
+     $('dockMode').value=c.dockMode||'normal'
+     points=c.goals.filter(p=>p[0]!=='HOME').map(p=>[p[1],p[2],round(p[3]*180/Math.PI),!!c.docks?.includes(p[0])])
+     $('home').checked=c.goals.at(-1)[0]==='HOME'
+   }
+   setMode(c.mode);edit();resetView()
+ }
+ mapForJob();refresh();draw()
+}
+let version=0
+async function poll(){
+ if(pending||busy)return
+ pending=true;const v=version
+ try{
+   const state=await api('/state?id='+encodeURIComponent(chosen))
+   if(v!==version)return
+   online=true
+   options('source',state.maps.map(m=>[m,m==='original'?'Maze · 完整自建图':'自建图　'+pretty(m)]))
+   options('history',[['','任务历史'],...state.jobs.map(([k,m])=>[k,k.startsWith('sample-')?'六站实测 · '+k.slice(7).toUpperCase():(m==='mapping'?'建图　':'巡检　')+pretty(k)])])
+   if(!preset.length){preset=state.preset.slice(0,-1).map(p=>[p[1],p[2],Math.round(p[3]*180/Math.PI)]);points=structuredClone(preset);edit()}
+   showJob(state.job)
+ }catch(e){online=false;refresh()}
+ finally{pending=false}
+}
+function fresh(){
+ if(running()||busy)return
+ version++;chosen='';job=null;$('history').value='';queue=[];warning=''
+ setMode('navigation');edit();mapForJob();resetView();poll()
+}
+$('fresh').onclick=fresh
+$('history').onchange=()=>{
+ if(!$('history').value)return fresh()
+ version++;chosen=$('history').value;poll()
+}
+async function action(path,body){
+ if(busy)return
+ version++;busy=true;warning='';refresh()
+ try{
+   const r=await api(path,body)
+   if(r.id)chosen=r.id
+   else if(path==='/save')warning='正在保存当前地图，请稍候。'
+ }catch(e){warning=e.message}
+ finally{busy=false;refresh();await poll()}
+}
+$('start').onclick=()=>action('/start',{mode,planner:$('planner').value,controller:$('controller').value,points:points.map(p=>p.slice(0,3)),dockMode:$('dockMode').value,dockFlags:points.map(docksAt),home:$('home').checked,map:$('source').value})
+$('stop').onclick=()=>action('/stop',{id:job.id})
+$('save').onclick=()=>action('/save',{id:job.id})
+poll();setInterval(poll,1100)
+</script></html>
